@@ -61,197 +61,139 @@
 
 <!-- Format: Jako <aktor> chcę <cel>, aby <korzyść>. Kryteria akceptacji w formacie Given/When/Then (Zakładając/Gdy/Wtedy). Minimum 2 scenariusze na historyjkę, w tym 1 błędny. Szacunki S/M/L to wstępna propozycja zespołu. -->
 
-### US-01: Rejestracja klienta i pojazdu
-
-**Jako** Kierownik warsztatu **chcę** zarejestrować Klienta i jego Pojazd, **aby** móc później utworzyć dla niego Zlecenie naprawy.
-
-- Wymagania: WF-01, WF-02 · Priorytet: M · Szacunek: M
-
-**Kryteria akceptacji:**
-
-```gherkin
-Scenariusz: Poprawna rejestracja
-  Zakładając że Kierownik warsztatu jest zalogowany
-  Gdy zapisze poprawne dane Klienta i Pojazdu
-  Wtedy system utworzy kartę Klienta i przypisany do niej Pojazd
-
-Scenariusz: Brak wymaganych danych
-  Zakładając że Kierownik warsztatu otworzył formularz rejestracji Pojazdu
-  Gdy spróbuje zapisać formularz bez wymaganego identyfikatora Pojazdu
-  Wtedy system wskaże brakujące pole
-  I nie zapisze niekompletnego Pojazdu
-```
-
-### US-02: Utworzenie zlecenia naprawy
-
-**Jako** Kierownik warsztatu **chcę** utworzyć Zlecenie naprawy i zapisać Objawy usterki, **aby** Mechanik wiedział, jaki problem zgłosił Klient.
-
-- Wymagania: WF-04, WF-05; powiązane WF-03 · Priorytet: M · Szacunek: M
+### US-01: Rejestracja Karty pojazdu i założenie Zlecenia naprawy
+**Jako** Kierownik Warsztatu,  
+**chcę** wyszukać lub utworzyć Kartę pojazdu, opisać zgłoszony przez klienta Objaw usterki oraz przypisać Zlecenie naprawy do Mechanika i Stanowiska naprawczego,  
+**aby** przyjąć auto do systemu w uporządkowany sposób i od razu zaplanować pracę na hali.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Założenie zlecenia dla nowego pojazdu):**
+  * **Zakładając, że (Given)** jestem zalogowany jako Kierownik Warsztatu, a pojazdu o danym numerze VIN nie ma jeszcze w bazie,
+  * **Gdy (When)** utworzę nową Kartę pojazdu (VIN, marka, model, dane kontaktowe klienta), wpiszę Objaw usterki, wybiorę Mechanika oraz wolne Stanowisko naprawcze i kliknę „Utwórz zlecenie”,
+  * **Wtedy (Then)** system zapisuje Kartę pojazdu oraz nowe Zlecenie naprawy ze statusem `Nowe (NEW)` i wyświetla je na liście zadań przypisanego Mechanika.
+* **Scenariusz 2 (Brak wymaganych pól):**
+  * **Zakładając, że (Given)** wypełniam formularz nowego Zlecenia naprawy,
+  * **Gdy (When)** spróbuję zapisać formularz bez podania numeru VIN, danych kontaktowych klienta (telefon/e-mail) lub opisu Objawu usterki,
+  * **Wtedy (Then)** system blokuje zapis i wyświetla komunikat wskazujący brakujące pola.
 
-```gherkin
-Scenariusz: Utworzenie zlecenia
-  Zakładając że w systemie istnieje zarejestrowany Pojazd
-  Gdy Kierownik warsztatu utworzy dla niego Zlecenie naprawy i wpisze Objawy usterki
-  Wtedy system zapisze Zlecenie naprawy ze statusem PRZYJETE
+---
 
-Scenariusz: Nieistniejący pojazd
-  Zakładając że Pojazd nie jest zarejestrowany w systemie
-  Gdy Kierownik warsztatu spróbuje utworzyć dla niego Zlecenie naprawy
-  Wtedy system nie zapisze Zlecenia naprawy
-  I poinformuje o konieczności zarejestrowania Pojazdu
-```
-
-### US-03: Przydzielenie mechanika i przegląd zleceń
-
-**Jako** Kierownik warsztatu **chcę** przypisać Mechanika do Zlecenia naprawy, **aby** wskazać osobę odpowiedzialną za wykonanie prac.
-
-- Wymagania: WF-06, WF-08; powiązane WF-07, WF-09 · Priorytet: M · Szacunek: S
+### US-02: Rozpoczęcie Diagnozy i konsultacja z Konsultantem AI
+**Jako** Mechanik,  
+**chcę** przejąć przypisane Zlecenie naprawy na tablecie i przesłać zaobserwowane Objawy usterki wraz z danymi auta do Konsultanta AI,  
+**aby** otrzymać listę prawdopodobnych przyczyn awarii i szybciej postawić trafną Diagnozę.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Rozpoczęcie diagnozy i analiza AI):**
+  * **Zakładając, że (Given)** jestem zalogowany jako Mechanik na widoku mobilnym (RWD) i otworzyłem Zlecenie naprawy ze statusem `Nowe (NEW)`,
+  * **Gdy (When)** kliknę „Rozpocznij diagnozę”, uzupełnię opis Objawów usterki i wybiorę „Konsultuj z AI”,
+  * **Wtedy (Then)** status zlecenia zmienia się na `W diagnozie (IN_DIAGNOSIS)`, a system pobiera z API Modułu AI listę prawdopodobnych przyczyn i pozwala zapisać ostateczną Diagnozę w zleceniu.
+* **Scenariusz 2 (Niedostępność API Modułu AI):**
+  * **Zakładając, że (Given)** zlecenie ma status `W diagnozie (IN_DIAGNOSIS)`, a zewnętrzne API Modułu AI nie odpowiada,
+  * **Gdy (When)** kliknę „Konsultuj z AI”,
+  * **Wtedy (Then)** system wyświetla komunikat o chwilowej niedostępności Konsultanta AI i umożliwia ręczne wpisanie Diagnozy bez utraty danych zlecenia.
 
-```gherkin
-Scenariusz: Przydzielenie mechanika
-  Zakładając że istnieje Zlecenie naprawy ze statusem PRZYJETE
-  Gdy Kierownik warsztatu wybierze Mechanika i zapisze przydział
-  Wtedy system pokaże przypisanego Mechanika przy Zleceniu naprawy
+---
 
-Scenariusz: Brak wybranego mechanika
-  Zakładając że istnieje nieprzydzielone Zlecenie naprawy
-  Gdy Kierownik warsztatu spróbuje zatwierdzić pusty wybór Mechanika
-  Wtedy system nie zmieni przydziału
-  I wyświetli informację o konieczności wyboru Mechanika
-```
-
-### US-04: Diagnoza wspierana przez AI
-
-**Jako** Mechanik **chcę** otrzymać propozycje możliwych przyczyn Usterki na podstawie Objawów usterki, **aby** szybciej ustalić kierunek Diagnozy.
-
-- Wymagania: WF-10, WF-11, WF-12; powiązane WF-13 · Priorytet: M · Szacunek: L
+### US-03: Przygotowanie Kosztorysu z wyceną Części zamiennych i Robocizny
+**Jako** Mechanik,  
+**chcę** dodać do Zlecenia naprawy Pozycje kosztorysu obejmujące Części zamienne (z aktualną ceną z hurtowni) oraz Robociznę liczoną w roboczogodzinach (RBG),  
+**aby** dokładnie wyliczyć koszt naprawy przed przedstawieniem go klientowi.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Dodanie części z hurtowni i robocizny):**
+  * **Zakładając, że (Given)** zlecenie ma status `W diagnozie (IN_DIAGNOSIS)` i wpisano w nim Diagnozę,
+  * **Gdy (When)** wyszukam Część zamienną przez API Hurtowni Części, dodam ją jako Pozycję kosztorysu oraz dopiszę pozycję Robocizna (liczba RBG × stawka),
+  * **Wtedy (Then)** system zapisuje wszystkie Pozycje kosztorysu i automatycznie wylicza łączną kwotę Kosztorysu.
+* **Scenariusz 2 (Brak połączenia z API Hurtowni Części):**
+  * **Zakładając, że (Given)** API Hurtowni Części nie zwraca wyników lub jest niedostępne,
+  * **Gdy (When)** tworzę Pozycję kosztorysu dla Części zamiennej,
+  * **Wtedy (Then)** system informuje o braku połączenia z hurtownią i pozwala wpisać nazwę oraz cenę części ręcznie.
 
-```gherkin
-Scenariusz: Rekomendacja AI
-  Zakładając że Mechanik otworzył przypisane Zlecenie naprawy z opisanymi Objawami usterki
-  Gdy poprosi Asystenta AI o rekomendację
-  Wtedy system wyświetli otrzymane Rekomendacje serwisowe
-  I oznaczy je jako sugestie wymagające oceny Mechanika
+---
 
-Scenariusz: Niedostępna usługa AI
-  Zakładając że usługa Asystenta AI jest niedostępna
-  Gdy Mechanik poprosi o rekomendację
-  Wtedy system poinformuje o niedostępności rekomendacji
-  I nadal pozwoli Mechanikowi zapisać ręczną Diagnozę
-```
-
-### US-05: Przygotowanie i udostępnienie kosztorysu
-
-**Jako** Kierownik warsztatu **chcę** przygotować i udostępnić Kosztorys, **aby** Klient mógł podjąć decyzję o Naprawie.
-
-- Wymagania: WF-14, WF-15 · Priorytet: M · Szacunek: M
+### US-04: Wysłanie Kosztorysu do zdalnej akceptacji klienta
+**Jako** Mechanik,  
+**chcę** wysłać gotowy Kosztorys do klienta za pomocą jednego kliknięcia,  
+**aby** klient otrzymał unikalny link na telefon lub e-mail i mógł szybko podjąć decyzję bez blokowania Stanowiska naprawczego.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Poprawna wysyłka wyceny):**
+  * **Zakładając, że (Given)** zlecenie ma status `W diagnozie (IN_DIAGNOSIS)`, a Kosztorys zawiera co najmniej jedną Pozycję kosztorysu,
+  * **Gdy (When)** kliknę „Wyślij kosztorys do klienta”,
+  * **Wtedy (Then)** system generuje unikalny, bezpieczny link (HTTPS) niewymagający logowania, zleca jego wysyłkę przez Bramkę SMS / E-mail i zmienia status zlecenia na `Wycena do akceptacji (PENDING_APPROVAL)`.
+* **Scenariusz 2 (Próba wysłania pustego kosztorysu):**
+  * **Zakładając, że (Given)** Kosztorys nie zawiera żadnej Pozycji kosztorysu,
+  * **Gdy (When)** spróbuję wysłać wycenę do klienta,
+  * **Wtedy (Then)** przycisk wysyłki jest nieaktywny lub system wyświetla komunikat o konieczności dodania minimum jednej pozycji.
 
-```gherkin
-Scenariusz: Udostępnienie kosztorysu
-  Zakładając że dla Zlecenia naprawy przygotowano Kosztorys z pozycjami i kosztami
-  Gdy Kierownik warsztatu udostępni go Klientowi
-  Wtedy Kosztorys otrzyma status OCZEKUJE_NA_AKCEPTACJE
-  I Klient będzie mógł zapoznać się z jego treścią online
+---
 
-Scenariusz: Niekompletny kosztorys
-  Zakładając że Kosztorys nie zawiera żadnej pozycji
-  Gdy Kierownik warsztatu spróbuje udostępnić go Klientowi
-  Wtedy system nie udostępni Kosztorysu
-  I poinformuje o konieczności dodania pozycji
-```
-
-### US-06: Decyzja klienta o kosztorysie
-
-**Jako** Klient **chcę** zaakceptować albo odrzucić Kosztorys online, **aby** przekazać warsztatowi swoją decyzję bez osobistej wizyty.
-
-- Wymagania: WF-16, WF-17, WF-18 · Priorytet: M · Szacunek: M
+### US-05: Zdalna akceptacja lub odrzucenie Kosztorysu przez klienta
+**Jako** Klient Warsztatu,  
+**chcę** otworzyć link z SMS/e-mail na smartfonie, przejrzeć Pozycje kosztorysu i jednym kliknięciem zaakceptować lub odrzucić wycenę,  
+**aby** świadomie zdecydować o naprawie bez konieczności zakładania konta i dzwonienia do warsztatu.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Akceptacja kosztorysu):**
+  * **Zakładając, że (Given)** otworzyłem na smartfonie unikalny link do Kosztorysu w zleceniu o statusie `Wycena do akceptacji (PENDING_APPROVAL)`,
+  * **Gdy (When)** kliknę „Akceptuj kosztorys” i potwierdzę decyzję,
+  * **Wtedy (Then)** system rejestruje datę i godzinę akceptacji, zmienia status zlecenia na `W trakcie naprawy (IN_PROGRESS)` i wyświetla potwierdzenie przekazania decyzji do warsztatu.
+* **Scenariusz 2 (Odrzucenie kosztorysu):**
+  * **Zakładając, że (Given)** otworzyłem link do Kosztorysu w zleceniu o statusie `Wycena do akceptacji (PENDING_APPROVAL)`,
+  * **Gdy (When)** kliknę „Odrzuć kosztorys” i potwierdzę wybór,
+  * **Wtedy (Then)** system zmienia status zlecenia na `Odrzucone (REJECTED)` oraz wyświetla Kierownikowi i Mechanikowi informację o wstrzymaniu naprawy.
+* **Scenariusz 3 (Ponowne wejście w link po decyzji):**
+  * **Zakładając, że (Given)** decyzja dotycząca Kosztorysu została już wcześniej zapisana (`IN_PROGRESS` lub `REJECTED`),
+  * **Gdy (When)** ponownie otworzę ten sam link,
+  * **Wtedy (Then)** system pokazuje Kosztorys w trybie tylko do odczytu wraz z informacją o podjętej decyzji i blokuje możliwość jej zmiany.
 
-```gherkin
-Scenariusz: Akceptacja kosztorysu
-  Zakładając że Klient ma dostęp do Kosztorysu w statusie OCZEKUJE_NA_AKCEPTACJE
-  Gdy zaakceptuje Kosztorys
-  Wtedy system zapisze decyzję wraz z datą i godziną
-  I Kosztorys otrzyma status ZAAKCEPTOWANY
+---
 
-Scenariusz: Ponowna decyzja dotycząca rozstrzygniętego kosztorysu
-  Zakładając że Kosztorys ma już status ODRZUCONY
-  Gdy Klient spróbuje zaakceptować tę samą wersję Kosztorysu
-  Wtedy system nie zmieni zapisanej decyzji
-  I poinformuje o zakończeniu możliwości jej podjęcia
-```
-
-### US-07: Dokumentowanie naprawy
-
-**Jako** Mechanik **chcę** zapisywać Wykonane prace i Zużyte części, **aby** przebieg Naprawy był udokumentowany.
-
-- Wymagania: WF-19, WF-20 · Priorytet: M · Szacunek: M
-
-**Kryteria akceptacji:**
-
-```gherkin
-Scenariusz: Zapis wykonanej pracy
-  Zakładając że Zlecenie naprawy ma status W_TRAKCIE
-  Gdy Mechanik wpisze opis Wykonanej pracy i zapisze go
-  Wtedy system pokaże nową pozycję w Zleceniu naprawy
-
-Scenariusz: Pusty opis pracy
-  Zakładając że Mechanik otworzył formularz Wykonanej pracy
-  Gdy spróbuje zapisać sam pusty opis
-  Wtedy system nie utworzy wpisu
-  I wskaże wymagane pole
-```
-
-### US-08: Zakończenie naprawy i wydanie pojazdu
-
-**Jako** Kierownik warsztatu **chcę** widzieć, które Zlecenia naprawy są gotowe do odbioru, **aby** móc wydać Pojazd Klientowi.
-
-- Wymagania: WF-21, WF-22; powiązane WF-07, WF-23 · Priorytet: M · Szacunek: S
+### US-06: Zakończenie prac na stanowisku i powiadomienie o odbiorze
+**Jako** Mechanik,  
+**chcę** oznaczyć Zlecenie naprawy jako gotowe po zakończeniu prac przy aucie,  
+**aby** zwolnić Stanowisko naprawcze i automatycznie powiadomić klienta o możliwości odbioru pojazdu.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Oznaczenie auta jako gotowego do odbioru):**
+  * **Zakładając, że (Given)** zlecenie ma status `W trakcie naprawy (IN_PROGRESS)`,
+  * **Gdy (When)** kliknę „Gotowe do odbioru”,
+  * **Wtedy (Then)** status zlecenia zmienia się na `Gotowe do odbioru (READY_FOR_PICKUP)`, przypisane Stanowisko naprawcze zostaje oznaczone jako wolne, a Bramka SMS / E-mail wysyła do klienta powiadomienie z informacją o odbiorze i końcową kwotą z zaakceptowanego Kosztorysu.
 
-```gherkin
-Scenariusz: Wydanie pojazdu
-  Zakładając że Zlecenie naprawy ma status GOTOWE_DO_ODBIORU
-  Gdy Kierownik warsztatu potwierdzi wydanie Pojazdu Klientowi
-  Wtedy system zmieni status Zlecenia naprawy na WYDANE
+---
 
-Scenariusz: Próba wydania niegotowego pojazdu
-  Zakładając że Zlecenie naprawy ma status W_TRAKCIE
-  Gdy Kierownik warsztatu spróbuje nadać status WYDANE
-  Wtedy system odrzuci zmianę statusu
-  I poinformuje o niedozwolonym przejściu
-```
-
-### US-09: Dostęp pracownika do systemu
-
-**Jako** pracownik warsztatu **chcę** logować się na własne konto, **aby** korzystać tylko z funkcji przypisanych do mojej roli.
-
-- Wymagania: WF-24, WF-25 · Priorytet: M · Szacunek: M
+### US-07: Wydanie pojazdu i zamknięcie Zlecenia naprawy
+**Jako** Kierownik Warsztatu,  
+**chcę** zamknąć Zlecenie naprawy w momencie odbioru pojazdu przez klienta i rozliczenia na miejscu,  
+**aby** zarchiwizować zlecenie w Karcie pojazdu i utrzymać aktualny widok otwartych prac w warsztacie.
 
 **Kryteria akceptacji:**
+* **Scenariusz 1 (Zamknięcie zrealizowanego zlecenia):**
+  * **Zakładając, że (Given)** zlecenie ma status `Gotowe do odbioru (READY_FOR_PICKUP)`, a klient odebrał pojazd i rozliczył się w biurze warsztatu (poza systemem MVP),
+  * **Gdy (When)** kliknę „Zakończ zlecenie”,
+  * **Wtedy (Then)** status zlecenia zmienia się na `Zakończone (COMPLETED)`, a zamknięte zlecenie zostaje zapisane na stałe w historii Karty pojazdu.
+* **Scenariusz 2 (Zamknięcie odrzuconego zlecenia):**
+  * **Zakładając, że (Given)** zlecenie ma status `Odrzucone (REJECTED)`, a klient odebrał nienaprawione auto,
+  * **Gdy (When)** kliknę „Zakończ zlecenie”,
+  * **Wtedy (Then)** zlecenie przechodzi w status `Zakończone (COMPLETED)` z adnotacją o braku realizacji naprawy i zwalnia Stanowisko naprawcze (jeśli nadal było zajęte).
 
-```gherkin
-Scenariusz: Poprawne logowanie
-  Zakładając że pracownik ma aktywne konto
-  Gdy poda poprawne dane logowania
-  Wtedy system udostępni funkcje zgodne z jego rolą
+---
 
-Scenariusz: Próba niedozwolonej operacji
-  Zakładając że Mechanik jest zalogowany
-  Gdy spróbuje wykonać operację zastrzeżoną dla Kierownika warsztatu
-  Wtedy system odmówi wykonania operacji
-  I nie zmieni danych
-```
+### US-08: Przegląd historii napraw w Karcie pojazdu
+**Jako** Kierownik Warsztatu,  
+**chcę** wyszukać Kartę pojazdu po numerze VIN lub rejestracyjnym i przejrzeć wcześniejsze Zlecenia naprawy,  
+**aby** szybko sprawdzić dotychczasowe Diagnozy oraz wymienione Części zamienne przy kolejnej wizycie klienta.
+
+**Kryteria akceptacji:**
+* **Scenariusz 1 (Wyszukanie pojazdu z historią):**
+  * **Zakładając, że (Given)** jestem zalogowany jako Kierownik Warsztatu, a pojazd ma co najmniej jedno archiwalne zlecenie (`COMPLETED`),
+  * **Gdy (When)** wpiszę jego numer VIN lub numer rejestracyjny w wyszukiwarce Kart pojazdów,
+  * **Wtedy (Then)** system wyświetla Kartę pojazdu wraz z chronologiczną listą (od najnowszych) wszystkich zakończonych zleceń, zawierającą daty, Objawy usterek, Diagnozy i Kosztorysy.
+* **Scenariusz 2 (Brak pojazdu w bazie):**
+  * **Zakładając, że (Given)** wpisany numer VIN nie istnieje w systemie,
+  * **Gdy (When)** uruchomię wyszukiwanie,
+  * **Wtedy (Then)** system wyświetla komunikat „Nie znaleziono pojazdu” oraz przycisk skrótu do utworzenia nowej Karty pojazdu.
 
 ## 3.4. Reguły biznesowe
 
@@ -273,3 +215,4 @@ Scenariusz: Próba niedozwolonej operacji
 **Proponowany przebieg statusów zlecenia:** `PRZYJETE → W_DIAGNOZIE → WYCENA → OCZEKUJE_NA_AKCEPTACJE → W_TRAKCIE → GOTOWE_DO_ODBIORU → WYDANE`. Możliwe zakończenie jako `ANULOWANE` wymaga ustalenia zasad. Status `W_DIAGNOZIE` jest propozycją i musi zostać dodany do słownika, jeśli zespół go zaakceptuje.
 
 **Do potwierdzenia z klientem:** sposób udostępniania kosztorysu online, ponowna akceptacja po zmianie kosztów, sposób obsługi odrzuconych kosztorysów, kanały powiadomień i statusy. Po uzgodnieniu trzeba zsynchronizować te zapisy z `01_wizja_i_zakres.md` oraz `02_slownik.md`.
+
