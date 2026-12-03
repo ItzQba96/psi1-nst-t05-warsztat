@@ -7,29 +7,36 @@
 ## 5.2. Diagram kontekstu (C4, poziom 1)
 
 ```mermaid
-C4Context
-    title Diagram kontekstu – Warsztat Samochodowy z Konsultantem AI
+flowchart TB
+    kierownik["<b>Kierownik Warsztatu</b><br/>[Osoba]<br/>Przyjmuje pojazdy, zakłada zlecenia<br/>i przydziela mechaników"]
+    mechanik["<b>Mechanik</b><br/>[Osoba]<br/>Diagnozuje usterki z AI,<br/>tworzy kosztorys i zmienia statusy"]
+    klient["<b>Klient Warsztatu</b><br/>[Osoba zewnętrzna]<br/>Zdalnie akceptuje lub odrzuca<br/>kosztorys bez logowania"]
 
-    Person(kierownik, "Kierownik Warsztatu", "Przyjmuje pojazdy, zakłada zlecenia i przydziela mechaników")
-    Person(mechanik, "Mechanik", "Diagnozuje usterki z pomocą AI, buduje kosztorys i zmienia statusy napraw")
-    Person_Ext(klient, "Klient Warsztatu", "Otrzymuje link do kosztorysu i zdalnie go akceptuje lub odrzuca")
+    warsztat_sys["<b>System Warsztatowy AI</b><br/>[System oprogramowania]<br/>Zarządza zleceniami, kosztorysami,<br/>powiadomieniami i wsparciem AI"]
 
-    System(warsztat_sys, "System Warsztatowy AI", "Zarządza zleceniami napraw, kosztorysami, powiadomieniami oraz wspiera diagnostykę przez AI")
+    ai_api["<b>API Modułu AI</b><br/>[System zewnętrzny]<br/>Analizuje objawy i sugeruje<br/>przyczyny usterek"]
+    hurtownia["<b>API Hurtowni Części</b><br/>[System zewnętrzny]<br/>Udostępnia katalog i aktualne<br/>ceny części zamiennych"]
+    sms_mail["<b>Bramka SMS / E-mail</b><br/>[System zewnętrzny]<br/>Wysyła link do wyceny oraz<br/>powiadomienia o odbiorze"]
 
-    System_Ext(ai_api, "API Modułu AI", "Zewnętrzny model językowy analizujący objawy i sugerujący przyczyny usterek")
-    System_Ext(sms_mail, "Bramka SMS / E-mail", "Wysyła klientom powiadomienia z linkiem do wyceny oraz statusem odbioru")
-    System_Ext(hurtownia, "API Hurtowni Części", "Udostępnia katalog i aktualne ceny części zamiennych")
+    kierownik -->|"Zarządza zleceniami<br/>[HTTPS / Przeglądarka]"| warsztat_sys
+    mechanik -->|"Wpisuje objawy i wycenę<br/>[HTTPS / Tablet RWD]"| warsztat_sys
+    klient -->|"Akceptuje / odrzuca wycenę<br/>[HTTPS / Unikalny link]"| warsztat_sys
 
-    Rel(kierownik, warsztat_sys, "Zarządza zleceniami i kartami pojazdów", "HTTPS / Przeglądarka")
-    Rel(mechanik, warsztat_sys, "Wpisuje objawy, tworzy kosztorys", "HTTPS / Tablet (RWD)")
-    Rel(klient, warsztat_sys, "Akceptuje lub odrzuca wycenę", "HTTPS / Unikalny link")
+    warsztat_sys -->|"Objawy i sugestie diagnozy<br/>[REST API / JSON]"| ai_api
+    warsztat_sys -->|"Ceny i dostępność części<br/>[REST API / JSON]"| hurtownia
+    warsztat_sys -->|"Zleca wysyłkę powiadomień<br/>[REST API / SMTP]"| sms_mail
+    sms_mail -->|"Link do kosztorysu i statusy<br/>[SMS / E-mail]"| klient
 
-    Rel(warsztat_sys, ai_api, "Wysyła objawy, odbiera sugestie diagnozy", "REST API / JSON")
-    Rel(warsztat_sys, sms_mail, "Zleca wysyłkę powiadomień", "REST API / SMTP")
-    Rel(sms_mail, klient, "Dostarcza link do kosztorysu i statusy", "SMS / E-mail")
-    Rel(warsztat_sys, hurtownia, "Pobiera ceny i dostępność części", "REST API / JSON")
+    classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF
+    classDef extPerson fill:#686868,stroke:#4A4A4A,color:#FFFFFF
+    classDef system fill:#1168BD,stroke:#0B4884,color:#FFFFFF
+    classDef extSystem fill:#999999,stroke:#6B6B6B,color:#FFFFFF
+
+    class kierownik,mechanik person
+    class klient extPerson
+    class warsztat_sys system
+    class ai_api,hurtownia,sms_mail extSystem
 ```
-
 <!-- Jeśli C4Context nie renderuje się poprawnie, użyjcie flowchart z opisanymi węzłami. -->
 
 | Aktor / System zewnętrzny | Typ | Interakcja i protokół |
